@@ -27,5 +27,3 @@ redis_data/
 .vscode/
 .idea/
 
-# Markdown docs / reports (kept on disk, not versioned)
-*.md
