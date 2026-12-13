@@ -172,6 +172,17 @@ docker exec zt-api poetry run python scripts/verify_audit_integrity.py
 
 Arrêter : `docker compose -f docker/docker-compose.yml down` (ajoutez `-v` pour effacer aussi les volumes).
 
+> ⚠️ **Redémarrer après un `down`** : Vault (mode dev) repart vide, alors que le volume
+> `mtls-certs` garde les certificats du lancement précédent. `vault-init` détecte ce désaccord et
+> s'arrête, ce qui bloque le démarrage. Videz ce volume, qui ne contient que des certificats
+> régénérés à chaque lancement, puis relancez :
+>
+> ```powershell
+> docker compose -f docker/docker-compose.yml down
+> docker volume rm docker_mtls-certs
+> docker compose -f docker/docker-compose.yml up -d
+> ```
+
 ---
 
 ## Tests
@@ -232,6 +243,8 @@ npm test
   n'écrit cette clé. Un jeton d'accès reste donc valide jusqu'à son expiration, même après une
   déconnexion.
 - **Identifiants de développement dans le compose** (PostgreSQL, Redis, Vault).
+- **Redémarrage après un `down`** : il faut vider le volume `mtls-certs` (voir le démarrage rapide),
+  car Vault en mode dev ne conserve pas la PKI qui a signé les certificats.
 - **Pas d'intégration continue** ni de scan de dépendances.
 
 ---

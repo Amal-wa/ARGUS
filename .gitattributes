@@ -8,6 +8,11 @@
 # byte-reading tools like `opa fmt`/`opa check`, which is what surfaced it.
 # Pinning eol=lf here makes checkout, not local editor/OS behavior, the
 # single source of truth for these file types.
+# Default for every other text file (Markdown, TypeScript, JSON, SQL, TOML...):
+# same LF rule, which also silences Git for Windows' "LF will be replaced by
+# CRLF" warnings.
+* text=auto eol=lf
+
 *.rego text eol=lf
 *.py   text eol=lf
 *.sh   text eol=lf
@@ -17,3 +22,6 @@
 # Never text-convert binary assets (self-hosted fonts under
 # services/dashboard/src/assets/fonts -- see CLAUDE.md).
 *.woff2 binary
+*.png   binary
+*.ico   binary
+*.joblib binary
