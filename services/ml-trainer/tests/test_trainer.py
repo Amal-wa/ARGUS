@@ -12,7 +12,6 @@ import pytest
 from app.settings import TrainerSettings
 from app.trainer import (
     CANDIDATE_VERSION_KEY,
-    QualityMetrics,
     TrainingOutcome,
     TrainingSample,
     evaluate_holdout_quality,

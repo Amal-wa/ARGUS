@@ -4,6 +4,12 @@ import ssl
 
 
 def build_gateway_client_ssl_context(*, client_cert_path: str, client_key_path: str, ca_cert_path: str) -> ssl.SSLContext:
+    """Build the gateway's mTLS client context (TLS 1.3 minimum).
+
+    The context trusts only the internal CA and presents the gateway's client
+    certificate to OPA and Isolation Forest. A missing or invalid file raises at
+    startup instead of falling back to an unauthenticated connection.
+    """
     # The Gateway's own mTLS client identity, shared across every outbound
     # internal service it authenticates to (OPA, Isolation Forest) -- one
     # certificate, one CA verification, since it's the same Gateway process

@@ -4,7 +4,6 @@ import asyncio
 from dataclasses import dataclass, field
 from uuid import uuid4
 
-import pytest
 
 from app.core.redis_client import InMemoryRedis
 from app.core.settings import GatewaySettings

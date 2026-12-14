@@ -22,6 +22,12 @@ from app.schemas.authorization import OpaDecision, OpaDecisionResult, OpaPolicyI
 
 @dataclass(slots=True)
 class OpaClient:
+    """Client of the OPA policy decision point (PDP), over mTLS.
+
+    Any transport error, unexpected status or malformed decision is raised as
+    OpaUnavailableError, never interpreted as an allow: the gateway then refuses
+    the request (fail-closed).
+    """
     base_url: str
     decision_path: str
     timeout_seconds: float = 3.0
@@ -31,6 +37,7 @@ class OpaClient:
     ssl_context: ssl.SSLContext | None = None
 
     async def health(self) -> bool:
+        """Return True if OPA's /health endpoint answers with a 2xx status."""
         return await asyncio.to_thread(self._health_sync)
 
     def _health_sync(self) -> bool:
@@ -42,9 +49,16 @@ class OpaClient:
             return False
 
     async def decide(self, payload: OpaPolicyInput) -> OpaDecisionResult:
+        """Ask OPA for an authorization decision on the given policy input.
+
+        Raises:
+            OpaUnavailableError: OPA is unreachable, returns a non-2xx status, or its
+                response lacks a valid "decision" / "policy_name" contract.
+        """
         return await asyncio.to_thread(self._decide_sync, payload)
 
     def _decide_sync(self, payload: OpaPolicyInput) -> OpaDecisionResult:
+        """Blocking implementation of decide(), run in a worker thread."""
         endpoint = f"{self.base_url.rstrip('/')}{self.decision_path}"
         request = Request(
             endpoint,

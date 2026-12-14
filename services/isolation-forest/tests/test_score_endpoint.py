@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -119,10 +120,17 @@ def test_health_ok_before_first_poll_tick(tmp_path):
     assert response.json()["status"] == "ok"
 
 
-def test_health_reports_stale_when_heartbeat_is_old(tmp_path):
+def test_health_reports_stale_when_heartbeat_is_old(tmp_path, monkeypatch):
     _train_and_dump(tmp_path, "v1")
     store = ModelStore(models_dir=tmp_path)
     store.load_version("v1")
+    # Simulate a stalled poll loop: without this stub, the real poll_forever task
+    # that TestClient starts (0.01 s interval) refreshes the heartbeat before
+    # /health is called, so staleness could never be observed.
+    async def _stalled_poll_loop(*_args, **_kwargs):
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr("app.main.poll_forever", _stalled_poll_loop)
     # A tiny poll interval so the staleness threshold (3x it) is reachable
     # with a real, short sleep instead of reaching into private state.
     settings = ScoringSettings(models_dir=str(tmp_path), model_poll_interval_seconds=0.01)

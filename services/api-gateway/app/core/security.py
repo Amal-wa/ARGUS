@@ -16,6 +16,12 @@ from app.core.vault import VaultTransitClient
 
 
 class JWTVerificationError(Exception):
+    """A JWT was rejected.
+
+    pre_signature is True when the token failed before its signature could be
+    trusted (malformed, wrong algorithm, bad signature): its claims must then be
+    ignored. trusted_user_id is only set once the signature has been verified.
+    """
     def __init__(self, message: str, *, pre_signature: bool, trusted_user_id: UUID | None = None):
         super().__init__(message)
         self.pre_signature = pre_signature
@@ -23,12 +29,18 @@ class JWTVerificationError(Exception):
 
 
 class SignatureVerificationError(JWTVerificationError):
+    """The EdDSA signature did not verify against the current Vault public key.
+
+    JWTVerifier.verify retries once after refreshing that key, to tolerate a key
+    rotation in Vault Transit.
+    """
     def __init__(self, message: str, *, pre_signature: bool, trusted_user_id: UUID | None = None):
         super().__init__(message, pre_signature=pre_signature, trusted_user_id=trusted_user_id)
 
 
 @dataclass(slots=True)
 class VerifiedJWT:
+    """Claims of a JWT whose signature and standard claims have been verified."""
     subject: UUID
     issuer: str
     audience: str
@@ -51,15 +63,30 @@ def _base64url_decode(segment: str) -> bytes:
 
 @dataclass(slots=True)
 class JWTVerifier:
+    """Verifies gateway JWTs signed by Vault Transit (Ed25519 / EdDSA).
+
+    The public key is fetched from Vault and cached. Only "alg": "EdDSA" is
+    accepted, then iss, aud, iat and exp are checked against GatewaySettings.
+    """
     settings: GatewaySettings
     redis_client: RedisLike
     vault_client: VaultTransitClient
     _public_key: Ed25519PublicKey | None = None
 
     async def initialize(self) -> None:
+        """Fetch and cache the current Ed25519 public key from Vault Transit."""
         self._public_key = await self.vault_client.fetch_public_key()
 
     async def verify(self, token: str) -> VerifiedJWT:
+        """Verify a compact JWT and return its validated claims.
+
+        On a signature failure the public key is re-fetched once from Vault, guarded
+        by a short Redis lock so that a flood of bad tokens cannot hammer Vault.
+
+        Raises:
+            JWTVerificationError: malformed token, wrong algorithm, bad signature,
+                or invalid iss / aud / iat / exp.
+        """
         if self._public_key is None:
             await self.initialize()
         try:
@@ -71,6 +98,7 @@ class JWTVerifier:
             return self._verify_with_key(token, self._public_key)
 
     async def _refresh_lock(self) -> bool:
+        """Take the single-flight Redis lock that rate-limits public key refreshes."""
         return await self.redis_client.set(
             "jwk:refresh:lock",
             "1",
@@ -79,6 +107,7 @@ class JWTVerifier:
         )
 
     def _verify_with_key(self, token: str, public_key: Ed25519PublicKey) -> VerifiedJWT:
+        """Check structure, pin the EdDSA algorithm, verify the signature, then the claims."""
         try:
             header_segment, payload_segment, signature_segment = token.split(".")
         except ValueError as exc:
@@ -103,6 +132,7 @@ class JWTVerifier:
         return self._validate_claims(payload)
 
     def _validate_claims(self, payload: dict[str, Any]) -> VerifiedJWT:
+        """Validate required claims (sub, iss, aud, iat, exp, jti, role) and their values."""
         now = int(time.time())
         trusted_user_id: UUID | None = None
 
@@ -145,6 +175,7 @@ class JWTVerifier:
 
 
 def extract_bearer_token(authorization_header: str | None) -> str | None:
+    """Return the token from an "Authorization: Bearer <token>" header, or None."""
     if not authorization_header:
         return None
     parts = authorization_header.split(" ", 1)

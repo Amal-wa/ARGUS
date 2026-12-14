@@ -6,6 +6,13 @@ from app.middleware.context import RequestContext
 
 
 async def check_jti_blacklist(*, context: RequestContext, redis_client: RedisLike, event_logger):
+    """Reject an access token whose jti is listed as revoked in Redis.
+
+    Looks up the key revoked:jti:<jti>. When present, a "token_revoked_used" event
+    is logged and "revoked" is returned (the gateway answers 401); otherwise None.
+    Note: no code path in this repository currently writes these keys (see the
+    known limitations in README.md).
+    """
     if context.claims is None:
         return None
 

@@ -9,7 +9,6 @@ import httpx
 import numpy as np
 
 from .client import PersonaClient
-from .personas import Persona
 
 logger = logging.getLogger(__name__)
 
