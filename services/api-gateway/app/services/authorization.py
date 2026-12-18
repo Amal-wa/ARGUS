@@ -5,7 +5,6 @@ from dataclasses import dataclass
 
 from fastapi import Request
 
-from app.core.errors import OpaUnavailableError
 from app.core.isolation_forest_client import IsolationForestClient
 from app.core.opa_client import OpaClient
 from app.core.redis_client import RedisLike

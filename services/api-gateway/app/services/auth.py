@@ -6,7 +6,6 @@ from enum import Enum
 from uuid import UUID, uuid4
 
 from argon2 import PasswordHasher
-from argon2.exceptions import VerifyMismatchError
 
 from app.core.repositories import RefreshTokenRepository, UserMfaRepository, UserRepository
 from app.core.settings import GatewaySettings

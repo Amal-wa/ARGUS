@@ -23,3 +23,7 @@ httpx = "^0.27.0"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
+[tool.ruff.lint.per-file-ignores]
+# Les scripts opérationnels ajoutent le dossier du service à sys.path avant
+# d'importer `app` (ils sont lancés directement, hors package) : E402 voulu.
+"scripts/*.py" = ["E402"]
