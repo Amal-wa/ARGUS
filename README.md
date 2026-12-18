@@ -245,7 +245,9 @@ npm test
 - **Identifiants de développement dans le compose** (PostgreSQL, Redis, Vault).
 - **Redémarrage après un `down`** : il faut vider le volume `mtls-certs` (voir le démarrage rapide),
   car Vault en mode dev ne conserve pas la PKI qui a signé les certificats.
-- **Pas d'intégration continue** ni de scan de dépendances.
+- **Pas de scan de dépendances.** La CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) lance
+  pytest pour chaque service, ruff, `tsc` + vitest du dashboard, `opa test` et Gitleaks, mais
+  n'audite pas les dépendances.
 
 ---
 

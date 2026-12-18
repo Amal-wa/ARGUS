@@ -1,0 +1,12 @@
+# Configuration Gitleaks : règles par défaut + faux positifs documentés.
+# Chaque exception exige le chemin ET le contenu exact de la ligne.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Faux positif : annotation de type d'un faux client Vault de test (aucune clé)."
+condition = "AND"
+regexTarget = "line"
+paths = ['''^services/api-gateway/tests/test_token_service\.py$''']
+regexes = ['''^\s*private_key: Ed25519PrivateKey\s*$''']
